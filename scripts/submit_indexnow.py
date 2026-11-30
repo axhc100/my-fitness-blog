@@ -87,18 +87,47 @@ def submit_urls_to_indexnow(urls):
 
     return success
 
-def main():
-    if len(sys.argv) > 1 and not sys.argv[1].startswith("--"):
-        # Specific URLs passed via CLI arguments
-        target_urls = sys.argv[1:]
-    else:
-        # Full site batch crawl submission
-        target_urls = get_all_site_urls()
+def get_changed_urls_from_git():
+    import subprocess
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    try:
+        out = subprocess.check_output(
+            ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"],
+            cwd=repo_root,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+        )
+    except Exception:
+        return []
 
-    print(f"[IndexNow] Submitting {len(target_urls)} URLs for {HOST}...")
+    urls = []
+    for line in out.splitlines():
+        p = line.strip().replace("\\", "/")
+        m = re.match(r"^content/(en|zh)/[^/]+/([^/]+)\.md$", p)
+        if m:
+            lang, slug = m.group(1), m.group(2)
+            urls.append(f"https://{HOST}/{lang}/blog/{slug}/")
+    return sorted(list(set(urls)))
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] == "--all":
+        target_urls = get_all_site_urls()
+    elif args and not args[0].startswith("--"):
+        # Streaming mode: specific changed/new URLs passed via CLI
+        target_urls = args
+    else:
+        # Default streaming mode: auto-detect URLs changed in latest commit (HEAD)
+        target_urls = get_changed_urls_from_git()
+        if not target_urls:
+            print("[IndexNow] No changed article URLs detected in HEAD; skipping submission.")
+            return
+
+    print(f"[IndexNow] Streaming {len(target_urls)} URL(s) for {HOST}...")
     ok = submit_urls_to_indexnow(target_urls)
     if ok:
-        print(f"SUCCESS: Submitted {len(target_urls)} URLs to IndexNow (Bing/Yandex).")
+        print(f"SUCCESS: Submitted {len(target_urls)} URL(s) to IndexNow (Bing/Yandex).")
     else:
         print("[IndexNow] Submission completed with warnings.")
 
