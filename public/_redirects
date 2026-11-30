@@ -1,17 +1,12 @@
-# Cloudflare Pages static redirects
-# Language fallbacks for non-prefixed paths
+# Cloudflare Pages static redirects (static rules MUST precede dynamic rules)
 / /en/ 302
 /tools /en/tools/ 302
-/tools/* /en/tools/:splat 302
 /blog /en/blog/ 302
-/blog/* /en/blog/:splat 302
 /about /en/about/ 302
 /contact /en/contact/ 302
 /privacy /en/privacy/ 302
 /terms /en/terms/ 302
 /cookies /en/cookies/ 302
-
-# 301 SEO redirects for renamed slugs
 /zh/blog/26-11-13-1 /zh/blog/hypertrophy-split-periodization/ 301
 /en/blog/26-11-13-1 /en/blog/hypertrophy-split-periodization/ 301
 /zh/blog/26-11-12-1 /zh/blog/hyrox-training-guide/ 301
@@ -134,3 +129,7 @@
 /en/blog/26-11-05-1 /en/blog/pickleball-conditioning-agility-guide/ 301
 /zh/blog/26-11-07-1 /zh/blog/circadian-biology-deep-sleep-guide/ 301
 /en/blog/26-11-07-1 /en/blog/circadian-biology-deep-sleep-guide/ 301
+
+# Dynamic splat fallbacks (must be placed after static rules)
+/tools/* /en/tools/:splat 302
+/blog/* /en/blog/:splat 302
